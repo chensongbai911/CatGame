@@ -1,0 +1,187 @@
+/* pages/game/game.wxss */
+
+.game-container {
+  width: 100%;
+  height: 100vh;
+  background: #000;
+  position: relative;
+  overflow: hidden;
+}
+
+.game-canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+}
+
+.canvas-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 教程浮层 */
+.tutorial-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  animation: fadeIn 0.3s;
+}
+
+.tutorial-content {
+  background: linear-gradient(135deg, #2a1a0f, #1a120d);
+  border: 4rpx solid #ffd27f;
+  border-radius: 24rpx;
+  padding: 60rpx 50rpx;
+  text-align: center;
+  box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.8);
+  max-width: 600rpx;
+  animation: bounceIn 0.5s;
+}
+
+.tutorial-title {
+  display: block;
+  font-size: 56rpx;
+  font-weight: bold;
+  color: #ffd27f;
+  margin-bottom: 40rpx;
+  text-shadow: 0 4rpx 8rpx rgba(0, 0, 0, 0.5);
+}
+
+.tutorial-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+  margin-bottom: 50rpx;
+  text-align: left;
+}
+
+.rule-item {
+  font-size: 32rpx;
+  color: #e8d4b8;
+  line-height: 1.6;
+  padding-left: 10rpx;
+}
+
+.tutorial-btn {
+  background: linear-gradient(135deg, #ffd27f, #d4a574);
+  color: #3b2a1a;
+  font-size: 36rpx;
+  font-weight: bold;
+  padding: 24rpx 60rpx;
+  border-radius: 50rpx;
+  border: none;
+  box-shadow: 0 4rpx 12rpx rgba(255, 210, 127, 0.4);
+}
+
+.settlement-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  animation: fadeIn 0.3s;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.settlement-content {
+  background: linear-gradient(135deg, var(--color-dark), #1a120d);
+  border: 4rpx solid var(--color-primary);
+  border-radius: 24rpx;
+  padding: 80rpx 60rpx;
+  text-align: center;
+  box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.6);
+  min-width: 500rpx;
+}
+
+.settlement-title {
+  display: block;
+  font-size: 80rpx;
+  font-weight: bold;
+  margin-bottom: 20rpx;
+  text-shadow: 0 4rpx 8rpx rgba(0, 0, 0, 0.5);
+  animation: bounceIn 0.5s;
+}
+
+@keyframes bounceIn {
+  0% { transform: scale(0.3); opacity: 0; }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.settlement-title.win {
+  color: #ffd27f;
+}
+
+.settlement-title.lose {
+  color: #ff6b6b;
+}
+
+.win-message {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  margin-bottom: 24rpx;
+}
+
+.message-text {
+  font-size: 36rpx;
+  color: #a67c52;
+}
+
+.settlement-score {
+  display: block;
+  font-size: 40rpx;
+  color: var(--text-primary);
+  margin-bottom: 24rpx;
+}
+
+.new-record {
+  font-size: 32rpx;
+  color: #4ecdc4;
+  font-weight: bold;
+  animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+.settlement-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-top: 40rpx;
+  justify-content: center;
+}
+
+.settlement-buttons .btn {
+  min-width: 180rpx;
+  padding: 24rpx 32rpx;
+  font-size: 32rpx;
+}
+
+.btn-secondary {
+  background: rgba(166, 124, 82, 0.3);
+  color: var(--text-primary);
+  border: 2rpx solid var(--color-primary);
+}

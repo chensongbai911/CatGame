@@ -1,0 +1,45 @@
+<!--pages/about/about.wxml-->
+<view class="about-container">
+  <view class="header">
+    <text class="title">蒸汽工坊弹射</text>
+    <text class="version">v1.0.0 MVP</text>
+  </view>
+
+  <scroll-view class="content" scroll-y>
+    <view class="section">
+      <text class="section-title">玩法说明</text>
+      <text class="section-text">1. 拖拽蓄力，向反方向拉动以瞄准</text>
+      <text class="section-text">2. 释放发射蒸汽核心投射物</text>
+      <text class="section-text">3. 击倒目标，达成关卡目标数量即可通关</text>
+      <text class="section-text">4. 保留弹药通关可获得额外奖励分数</text>
+    </view>
+
+    <view class="section">
+      <text class="section-title">设置</text>
+      <view class="setting-item">
+        <text>音效</text>
+        <switch checked="{{sfx}}" bindchange="onSfxChange" color="#a67c52"/>
+      </view>
+    </view>
+
+    <view class="section">
+      <text class="section-title">关于</text>
+      <text class="section-text">这是一款蒸汽朋克风格的物理弹射解谜游戏。</text>
+      <text class="section-text">通过精准的瞄准和力度控制，摧毁所有目标。</text>
+      <text class="section-text"></text>
+      <text class="section-text disclaimer">本游戏为独立创作，未使用任何第三方IP素材。</text>
+    </view>
+
+    <view class="section">
+      <text class="section-title">技术信息</text>
+      <text class="section-text">平台: 微信原生小程序</text>
+      <text class="section-text">渲染: Canvas 2D API</text>
+      <text class="section-text">物理: 自定义2D引擎</text>
+      <text class="section-text">基础库要求: ≥ 2.32</text>
+    </view>
+  </scroll-view>
+
+  <view class="footer">
+    <button class="btn btn-primary" bindtap="onBack">返回</button>
+  </view>
+</view>

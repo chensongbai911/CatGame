@@ -1,0 +1,17 @@
+{
+  "pages": [
+    "pages/home/home",
+    "pages/game/game",
+    "pages/about/about"
+  ],
+  "window": {
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#3b2a1a",
+    "navigationBarTitleText": "蒸汽工坊弹射",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#2a1f15"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

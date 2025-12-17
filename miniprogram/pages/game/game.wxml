@@ -1,0 +1,33 @@
+<!--pages/game/game.wxml-->
+<view class="game-container">
+  <canvas
+    type="2d"
+    id="gameCanvas"
+    class="game-canvas"
+    bindtouchstart="onTouchStart"
+    bindtouchmove="onTouchMove"
+    bindtouchend="onTouchEnd"
+  ></canvas>
+
+  <!-- 结算遮罩 -->
+  <view class="settlement-mask" wx:if="{{showSettlement}}">
+    <view class="settlement-content">
+      <text class="settlement-title {{gameWin ? 'win' : 'lose'}}">
+        {{gameWin ? '🎉 胜利!' : '💔 失败'}}
+      </text>
+
+      <view wx:if="{{gameWin}}" class="win-message">
+        <text class="message-text">恭喜通关！</text>
+        <text wx:if="{{isNewRecord}}" class="new-record">⭐ 刷新最高分!</text>
+      </view>
+
+      <text class="settlement-score">得分: {{finalScore}}</text>
+
+      <view class="settlement-buttons">
+        <button wx:if="{{gameWin && hasNextLevel}}" class="btn btn-primary" bindtap="onNextLevel">下一关</button>
+        <button class="btn {{gameWin && hasNextLevel ? 'btn-secondary' : 'btn-primary'}}" bindtap="onRetry">重试</button>
+        <button class="btn btn-secondary" bindtap="onBackHome">返回</button>
+      </view>
+    </view>
+  </view>
+</view>
