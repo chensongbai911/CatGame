@@ -19,21 +19,82 @@
       <view wx:if="{{gameWin}}" class="win-message">
         <text class="message-text">恭喜通关！</text>
         <view class="stars-display">
-          <text class="star {{stars >= 1 ? 'earned' : ''}}">★</text>
-          <text class="star {{stars >= 2 ? 'earned' : ''}}">★</text>
-          <text class="star {{stars >= 3 ? 'earned' : ''}}">★</text>
+          <text class="star {{starsAnimated[0] ? 'earned' : ''}}">★</text>
+          <text class="star {{starsAnimated[1] ? 'earned' : ''}}">★</text>
+          <text class="star {{starsAnimated[2] ? 'earned' : ''}}">★</text>
         </view>
         <text wx:if="{{isNewRecord}}" class="new-record">⭐ 刷新最高分!</text>
         <text wx:if="{{isNewStars}}" class="new-record">✨ 星级提升!</text>
       </view>
 
-      <text class="settlement-score">得分: {{finalScore}}</text>
+      <text class="settlement-score">得分: {{animatedScore}}</text>
+
+      <!-- 失败提示 -->
+      <view wx:if="{{!gameWin && showFailureHint}}" class="failure-hint">
+        <text class="hint-text">{{failureHintText}}</text>
+      </view>
 
       <view class="settlement-buttons">
         <button wx:if="{{gameWin && hasNextLevel}}" class="btn btn-primary" bindtap="onNextLevel">下一关</button>
         <button class="btn {{gameWin && hasNextLevel ? 'btn-secondary' : 'btn-primary'}}" bindtap="onRetry">重试</button>
         <button class="btn btn-secondary" bindtap="onBackHome">返回</button>
       </view>
+    </view>
+  </view>
+</view>
+
+<!-- 互动教程 - 移到容器外部避免被Canvas遮盖 -->
+<view class="tutorial-overlay" wx:if="{{showInteractiveTutorial}}">
+  <view class="tutorial-box">
+    <view wx:if="{{tutorialStep === 0}}" class="tutorial-content">
+      <text class="tutorial-title">👆 拖拽发射</text>
+      <text class="tutorial-desc">按住发射器向后拖动</text>
+      <view class="tutorial-arrow">↙️</view>
+    </view>
+
+    <view wx:if="{{tutorialStep === 1}}" class="tutorial-content">
+      <text class="tutorial-title">🎯 瞄准目标</text>
+      <text class="tutorial-desc">松手发射球体，击中箱子</text>
+    </view>
+
+    <view wx:if="{{tutorialStep === 2}}" class="tutorial-content">
+      <text class="tutorial-title">💥 摧毁目标</text>
+      <text class="tutorial-desc">让箱子落到地面即可摧毁</text>
+    </view>
+
+    <button class="skip-tutorial-btn" bindtap="skipTutorial">跳过</button>
+  </view>
+</view>
+
+<!-- 结算遮罩 - 移到容器外部 -->
+<view class="settlement-mask" wx:if="{{showSettlement}}">
+  <view class="settlement-content">
+    <text class="settlement-title {{gameWin ? 'win' : 'lose'}}">
+      {{gameWin ? '🎉 胜利!' : '💔 失败'}}
+    </text>
+
+    <view wx:if="{{gameWin}}" class="win-message">
+      <text class="message-text">恭喜通关！</text>
+      <view class="stars-display">
+        <text class="star {{starsAnimated[0] ? 'earned' : ''}}">★</text>
+        <text class="star {{starsAnimated[1] ? 'earned' : ''}}">★</text>
+        <text class="star {{starsAnimated[2] ? 'earned' : ''}}">★</text>
+      </view>
+      <text wx:if="{{isNewRecord}}" class="new-record">⭐ 刷新最高分!</text>
+      <text wx:if="{{isNewStars}}" class="new-record">✨ 星级提升!</text>
+    </view>
+
+    <text class="settlement-score">得分: {{animatedScore}}</text>
+
+    <!-- 失败提示 -->
+    <view wx:if="{{!gameWin && showFailureHint}}" class="failure-hint">
+      <text class="hint-text">{{failureHintText}}</text>
+    </view>
+
+    <view class="settlement-buttons">
+      <button wx:if="{{gameWin && hasNextLevel}}" class="btn btn-primary" bindtap="onNextLevel">下一关</button>
+      <button class="btn {{gameWin && hasNextLevel ? 'btn-secondary' : 'btn-primary'}}" bindtap="onRetry">重试</button>
+      <button class="btn btn-secondary" bindtap="onBackHome">返回</button>
     </view>
   </view>
 </view>

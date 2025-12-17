@@ -1,0 +1,71 @@
+{
+  "id": 5,
+  "name": "木箱堆叠",
+  "description": "击倒多层堆叠",
+  "hint": "击中底层边角让塔倾倒,摧毁4个目标",
+  "ammo": 5,
+  "targets": [
+    {
+      "x": 150,
+      "y": 620,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 5,
+      "restitution": 0.1
+    },
+    {
+      "x": 230,
+      "y": 620,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 5,
+      "restitution": 0.1
+    },
+    {
+      "x": 310,
+      "y": 620,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 5,
+      "restitution": 0.1
+    },
+    {
+      "x": 190,
+      "y": 540,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 5,
+      "restitution": 0.1
+    },
+    {
+      "x": 270,
+      "y": 540,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 5,
+      "restitution": 0.1
+    },
+    {
+      "x": 230,
+      "y": 460,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 5,
+      "restitution": 0.1
+    }
+  ],
+  "obstacles": [],
+  "winCondition": {
+    "destroyCount": 4
+  },
+  "specialMechanics": {
+    "tutorial": "击中底层边角,让整个塔倒塌!",
+    "aimLine": true
+  }
+}

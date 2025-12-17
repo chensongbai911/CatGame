@@ -1,0 +1,81 @@
+{
+  "id": 10,
+  "name": "工坊考核",
+  "description": "新手章节终极考验",
+  "hint": "综合运用所有技巧:绕开护盾、击毁桥梁,摧毁4个目标",
+  "ammo": 3,
+  "targets": [
+    {
+      "x": 280,
+      "y": 620,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 6,
+      "restitution": 0.08
+    },
+    {
+      "x": 280,
+      "y": 540,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 5,
+      "restitution": 0.1
+    },
+    {
+      "x": 400,
+      "y": 440,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 5,
+      "restitution": 0.1
+    },
+    {
+      "x": 520,
+      "y": 620,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 6,
+      "restitution": 0.08
+    },
+    {
+      "x": 520,
+      "y": 540,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 5,
+      "restitution": 0.1
+    }
+  ],
+  "obstacles": [
+    {
+      "x": 380,
+      "y": 580,
+      "w": 120,
+      "h": 120,
+      "materialType": "stone",
+      "mass": 12,
+      "restitution": 0.05
+    },
+    {
+      "x": 360,
+      "y": 420,
+      "w": 200,
+      "h": 20,
+      "materialType": "copper",
+      "mass": 8,
+      "restitution": 0.05
+    }
+  ],
+  "winCondition": {
+    "destroyCount": 4
+  },
+  "specialMechanics": {
+    "tutorial": "新手章节最终考核!运用所学,击败复杂结构。",
+    "aimLine": false
+  }
+}

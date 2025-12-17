@@ -5,7 +5,11 @@
  * 坐标系:1280×720,左上为(0,0),Y向下
  * 地面高度:690 (720 - 30)
  * 发射器位置:(200, 540)
+ *
+ * 优先从JSON文件加载,作为内存数据的fallback
  */
+
+const levelLoader = require('./level-loader');
 
 /**
  * 关卡数据结构:
@@ -32,11 +36,11 @@ const LEVELS = [
     hint: '本关提供瞄准线辅助,摧毁2个目标即可过关',
     ammo: 4,
     targets: [
-      // 地面2个轻箱
-      { x: 900, y: 620, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 },
-      { x: 1000, y: 620, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 },
-      // 上方1个轻箱
-      { x: 950, y: 540, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 }
+      // 地面2个轻箱 - 移到左侧
+      { x: 200, y: 620, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 },
+      { x: 300, y: 620, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 },
+      // 上方1个轻箱 - 移到左侧
+      { x: 250, y: 540, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 }
     ],
     obstacles: [],
     winCondition: { destroyCount: 2 },
@@ -55,11 +59,11 @@ const LEVELS = [
     ammo: 4,
     targets: [
       // 左侧2箱
-      { x: 860, y: 620, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 },
-      { x: 940, y: 620, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 },
+      { x: 200, y: 620, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 },
+      { x: 280, y: 620, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 },
       // 中间2箱(稍重)
-      { x: 980, y: 540, w: 80, h: 80, materialType: 'wood', mass: 6, restitution: 0.08 },
-      { x: 1060, y: 540, w: 80, h: 80, materialType: 'wood', mass: 6, restitution: 0.08 }
+      { x: 400, y: 540, w: 80, h: 80, materialType: 'wood', mass: 6, restitution: 0.08 },
+      { x: 480, y: 540, w: 80, h: 80, materialType: 'wood', mass: 6, restitution: 0.08 }
     ],
     obstacles: [],
     winCondition: { destroyCount: 3 },
@@ -78,14 +82,14 @@ const LEVELS = [
     ammo: 4,
     targets: [
       // 高台上2个目标
-      { x: 980, y: 380, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 },
-      { x: 1060, y: 380, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 },
+      { x: 200, y: 380, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 },
+      { x: 280, y: 380, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 },
       // 平台下方1个目标
-      { x: 1000, y: 620, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 }
+      { x: 220, y: 620, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 }
     ],
     obstacles: [
       // 高台(重型平台)
-      { x: 940, y: 460, w: 260, h: 30, materialType: 'stone', mass: 10, restitution: 0.05 }
+      { x: 160, y: 460, w: 260, h: 30, materialType: 'stone', mass: 10, restitution: 0.05 }
     ],
     winCondition: { destroyCount: 2 },
     specialMechanics: {
@@ -105,18 +109,18 @@ const LEVELS = [
     ammo: 4,
     targets: [
       // 桥上2个目标
-      { x: 980, y: 440, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 },
-      { x: 1060, y: 440, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 },
+      { x: 300, y: 440, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 },
+      { x: 380, y: 440, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 },
       // 地面1个诱饵目标
-      { x: 1000, y: 620, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 }
+      { x: 320, y: 620, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 }
     ],
     obstacles: [
       // 左立柱
-      { x: 960, y: 520, w: 20, h: 180, materialType: 'copper', mass: 8, restitution: 0.05 },
+      { x: 280, y: 520, w: 20, h: 180, materialType: 'copper', mass: 8, restitution: 0.05 },
       // 右立柱
-      { x: 1080, y: 520, w: 20, h: 180, materialType: 'copper', mass: 8, restitution: 0.05 },
+      { x: 400, y: 520, w: 20, h: 180, materialType: 'copper', mass: 8, restitution: 0.05 },
       // 顶部横梁
-      { x: 940, y: 420, w: 200, h: 20, materialType: 'copper', mass: 10, restitution: 0.05 }
+      { x: 260, y: 420, w: 180, h: 20, materialType: 'copper', mass: 10, restitution: 0.05 }
     ],
     winCondition: { destroyCount: 3 },
     specialMechanics: {
@@ -134,14 +138,14 @@ const LEVELS = [
     ammo: 5,
     targets: [
       // 底层3箱
-      { x: 880, y: 620, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
-      { x: 960, y: 620, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
-      { x: 1040, y: 620, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
+      { x: 150, y: 620, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
+      { x: 230, y: 620, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
+      { x: 310, y: 620, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
       // 中层2箱
-      { x: 920, y: 540, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
-      { x: 1000, y: 540, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
+      { x: 190, y: 540, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
+      { x: 270, y: 540, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
       // 顶层1箱
-      { x: 960, y: 460, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 }
+      { x: 230, y: 460, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 }
     ],
     obstacles: [],
     winCondition: { destroyCount: 4 },
@@ -160,13 +164,13 @@ const LEVELS = [
     ammo: 4,
     targets: [
       // 护盾后方目标
-      { x: 1060, y: 620, w: 80, h: 80, materialType: 'wood', mass: 6, restitution: 0.08 },
+      { x: 380, y: 620, w: 80, h: 80, materialType: 'wood', mass: 6, restitution: 0.08 },
       // 高台目标
-      { x: 980, y: 420, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 }
+      { x: 300, y: 420, w: 80, h: 80, materialType: 'wood', mass: 4, restitution: 0.1 }
     ],
     obstacles: [
       // 重型护盾
-      { x: 960, y: 580, w: 120, h: 120, materialType: 'stone', mass: 12, restitution: 0.05 }
+      { x: 300, y: 580, w: 120, h: 120, materialType: 'stone', mass: 12, restitution: 0.05 }
     ],
     winCondition: { destroyCount: 2 },
     specialMechanics: {
@@ -186,13 +190,13 @@ const LEVELS = [
     ammo: 4,
     targets: [
       // 左塔
-      { x: 880, y: 620, w: 80, h: 80, materialType: 'wood', mass: 6, restitution: 0.08 },
-      { x: 880, y: 540, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
-      // 中间
-      { x: 960, y: 540, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
+      { x: 300, y: 620, w: 80, h: 80, materialType: 'wood', mass: 6, restitution: 0.08 },
+      { x: 300, y: 540, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
+      // 中间连接箱
+      { x: 380, y: 540, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
       // 右塔
-      { x: 1040, y: 620, w: 80, h: 80, materialType: 'wood', mass: 6, restitution: 0.08 },
-      { x: 1040, y: 540, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 }
+      { x: 460, y: 620, w: 80, h: 80, materialType: 'wood', mass: 6, restitution: 0.08 },
+      { x: 460, y: 540, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 }
     ],
     obstacles: [],
     winCondition: { destroyCount: 4 },
@@ -211,18 +215,18 @@ const LEVELS = [
     ammo: 4,
     targets: [
       // 桥上2个目标
-      { x: 980, y: 380, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
-      { x: 1060, y: 380, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
+      { x: 380, y: 380, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
+      { x: 460, y: 380, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
       // 地面1个目标
-      { x: 920, y: 620, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 }
+      { x: 340, y: 620, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 }
     ],
     obstacles: [
       // 左高柱
-      { x: 960, y: 460, w: 20, h: 240, materialType: 'stone', mass: 10, restitution: 0.05 },
+      { x: 360, y: 460, w: 20, h: 240, materialType: 'stone', mass: 10, restitution: 0.05 },
       // 右高柱
-      { x: 1100, y: 460, w: 20, h: 240, materialType: 'stone', mass: 10, restitution: 0.05 },
+      { x: 500, y: 460, w: 20, h: 240, materialType: 'stone', mass: 10, restitution: 0.05 },
       // 悬空桥
-      { x: 960, y: 360, w: 160, h: 20, materialType: 'copper', mass: 8, restitution: 0.05 }
+      { x: 360, y: 360, w: 160, h: 20, materialType: 'copper', mass: 8, restitution: 0.05 }
     ],
     winCondition: { destroyCount: 3 },
     specialMechanics: {
@@ -242,13 +246,13 @@ const LEVELS = [
     ammo: 3,
     targets: [
       // 紧凑塔(底到顶)
-      { x: 1020, y: 620, w: 80, h: 80, materialType: 'wood', mass: 7, restitution: 0.08 },
-      { x: 1020, y: 540, w: 80, h: 80, materialType: 'wood', mass: 6, restitution: 0.08 },
-      { x: 1020, y: 460, w: 80, h: 80, materialType: 'wood', mass: 6, restitution: 0.08 }
+      { x: 420, y: 620, w: 80, h: 80, materialType: 'wood', mass: 7, restitution: 0.08 },
+      { x: 420, y: 540, w: 80, h: 80, materialType: 'wood', mass: 6, restitution: 0.08 },
+      { x: 420, y: 460, w: 80, h: 80, materialType: 'wood', mass: 6, restitution: 0.08 }
     ],
     obstacles: [
       // 重型底座
-      { x: 1000, y: 660, w: 140, h: 30, materialType: 'stone', mass: 10, restitution: 0.05 }
+      { x: 340, y: 660, w: 240, h: 30, materialType: 'stone', mass: 15, restitution: 0.05 }
     ],
     winCondition: { destroyCount: 3 },
     specialMechanics: {
@@ -266,19 +270,19 @@ const LEVELS = [
     ammo: 3,
     targets: [
       // 左塔
-      { x: 860, y: 620, w: 80, h: 80, materialType: 'wood', mass: 6, restitution: 0.08 },
-      { x: 860, y: 540, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
+      { x: 280, y: 620, w: 80, h: 80, materialType: 'wood', mass: 6, restitution: 0.08 },
+      { x: 280, y: 540, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
       // 中桥目标
-      { x: 980, y: 440, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
+      { x: 400, y: 440, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 },
       // 右塔
-      { x: 1100, y: 620, w: 80, h: 80, materialType: 'wood', mass: 6, restitution: 0.08 },
-      { x: 1100, y: 540, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 }
+      { x: 520, y: 620, w: 80, h: 80, materialType: 'wood', mass: 6, restitution: 0.08 },
+      { x: 520, y: 540, w: 80, h: 80, materialType: 'wood', mass: 5, restitution: 0.1 }
     ],
     obstacles: [
       // 重型护盾
-      { x: 960, y: 580, w: 120, h: 120, materialType: 'stone', mass: 12, restitution: 0.05 },
+      { x: 380, y: 580, w: 120, h: 120, materialType: 'stone', mass: 12, restitution: 0.05 },
       // 桥梁
-      { x: 940, y: 420, w: 200, h: 20, materialType: 'copper', mass: 8, restitution: 0.05 }
+      { x: 360, y: 420, w: 200, h: 20, materialType: 'copper', mass: 8, restitution: 0.05 }
     ],
     winCondition: { destroyCount: 4 },
     specialMechanics: {
@@ -289,11 +293,28 @@ const LEVELS = [
 ];
 
 /**
- * 获取关卡数据
+ * 获取关卡数据 (优先从JSON加载)
+ * @param {number} levelId - 关卡ID
+ * @returns {Promise<object|null>} 关卡数据
+ */
+async function getLevel (levelId) {
+  try {
+    // 尝试从JSON加载
+    const levelData = await levelLoader.load(levelId);
+    return levelData;
+  } catch (error) {
+    console.warn(`从JSON加载关卡${levelId}失败,使用内存数据:`, error);
+    // Fallback到内存数据
+    return LEVELS.find(level => level.id === levelId) || null;
+  }
+}
+
+/**
+ * 获取关卡数据 (同步版本,仅用于内存数据)
  * @param {number} levelId - 关卡ID
  * @returns {object|null} 关卡数据
  */
-function getLevel (levelId) {
+function getLevelSync (levelId) {
   return LEVELS.find(level => level.id === levelId) || null;
 }
 
@@ -313,8 +334,23 @@ function getLevelCount () {
   return LEVELS.length;
 }
 
+/**
+ * 预加载关卡数据
+ * @param {number[]} levelIds - 关卡ID数组
+ * @returns {Promise<void>}
+ */
+async function preloadLevels (levelIds) {
+  try {
+    await levelLoader.preload(levelIds);
+  } catch (error) {
+    console.warn('预加载关卡失败:', error);
+  }
+}
+
 module.exports = {
   getLevel,
+  getLevelSync,
   getAllLevels,
-  getLevelCount
+  getLevelCount,
+  preloadLevels
 };

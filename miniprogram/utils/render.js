@@ -3,17 +3,29 @@
  * 提供背景、目标、投射物、HUD等绘制函数
  */
 
+const constants = require('./constants');
+const { LayeredRenderer } = require('./offscreen-cache');
+
+// 创建分层渲染器实例
+const layeredRenderer = new LayeredRenderer();
+
 /**
  * 绘制背景（蒸汽朋克风格）
  * @param {CanvasRenderingContext2D} ctx - 画布上下文
  * @param {number} width - 逻辑宽度
  * @param {number} height - 逻辑高度
+ * @param {number} currentTime - 当前时间戳（用于缓存判断）
  */
-function drawBackground (ctx, width, height) {
+function drawBackground (ctx, width, height, currentTime = 0) {
+  // 检查是否需要重绘背景
+  if (!layeredRenderer.shouldRedrawBackground(currentTime)) {
+    return; // 跳过重绘，使用现有背景
+  }
+
   // 渐变背景
   const gradient = ctx.createLinearGradient(0, 0, 0, height);
-  gradient.addColorStop(0, '#2a1f15');
-  gradient.addColorStop(1, '#1a120d');
+  gradient.addColorStop(0, constants.COLORS.bgLight);
+  gradient.addColorStop(1, constants.COLORS.bgDark);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, width, height);
 
@@ -28,6 +40,9 @@ function drawBackground (ctx, width, height) {
   drawGear(ctx, width - 100, 100, 50, 10);
 
   ctx.restore();
+
+  // 标记背景已绘制
+  layeredRenderer.markBackgroundDrawn(currentTime);
 }
 
 /**
@@ -66,7 +81,7 @@ function drawGear (ctx, x, y, radius, teeth) {
  * @param {number} y - 地板Y坐标
  * @param {number} width - 宽度
  */
-function drawFloor (ctx, y, width) {
+function drawFloor (ctx, y = constants.FLOOR_Y, width = constants.LOGICAL_WIDTH) {
   ctx.save();
 
   // 钢板纹理（渐变模拟）
@@ -97,7 +112,10 @@ function drawFloor (ctx, y, width) {
 function drawProjectile (ctx, circle) {
   // 验证数值有效性
   if (!isFinite(circle.x) || !isFinite(circle.y) || !isFinite(circle.radius)) {
-    console.warn('Invalid projectile values:', circle);
+    // 仅在开发环境警告
+    if (__wxConfig && __wxConfig.envVersion === 'develop') {
+      console.warn('Invalid projectile values:', circle);
+    }
     return;
   }
 
@@ -330,8 +348,9 @@ function drawLauncher (ctx, x, y) {
  * @param {number} startY - 起点Y
  * @param {number} endX - 终点X（拖拽点）
  * @param {number} endY - 终点Y
+ * @param {number} power - 力度 0-1，可选
  */
-function drawAimLine (ctx, startX, startY, endX, endY) {
+function drawAimLine (ctx, startX, startY, endX, endY, power = 0) {
   ctx.save();
 
   // 反向绘制（拖拽反方向为发射方向）
@@ -340,7 +359,15 @@ function drawAimLine (ctx, startX, startY, endX, endY) {
   const visualEndX = startX + dx;
   const visualEndY = startY + dy;
 
-  ctx.strokeStyle = '#ffd27f';
+  // 根据力度改变颜色
+  let lineColor = '#ffd27f';
+  if (power > 0.8) {
+    lineColor = '#ff5722';
+  } else if (power > 0.5) {
+    lineColor = '#ff9800';
+  }
+
+  ctx.strokeStyle = lineColor;
   ctx.lineWidth = 3;
   ctx.setLineDash([10, 5]);
 
@@ -349,10 +376,34 @@ function drawAimLine (ctx, startX, startY, endX, endY) {
   ctx.lineTo(visualEndX, visualEndY);
   ctx.stroke();
 
+  // 绘制轨迹预测点
+  if (power > 0.2) {
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const vx = dx * 1.5;
+    const vy = dy * 1.5;
+
+    ctx.fillStyle = lineColor;
+    ctx.globalAlpha = 0.4;
+
+    // 简单的抛物线预测点(5个点)
+    for (let i = 1; i <= 5; i++) {
+      const t = i * 0.1;
+      const px = startX + vx * t;
+      const py = startY + vy * t + 0.5 * 900 * t * t; // 重力加速度900
+
+      if (py < 720) { // 不超出屏幕
+        ctx.beginPath();
+        ctx.arc(px, py, 4 - i * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
   // 箭头
   const angle = Math.atan2(dy, dx);
   const arrowSize = 15;
-  ctx.fillStyle = '#ffd27f';
+  ctx.fillStyle = lineColor;
   ctx.beginPath();
   ctx.moveTo(visualEndX, visualEndY);
   ctx.lineTo(
@@ -377,66 +428,183 @@ function drawAimLine (ctx, startX, startY, endX, endY) {
 function drawHUD (ctx, data) {
   ctx.save();
 
-  // 半透明背景板 - 加高以容纳所有内容
-  const bgWidth = 400;
-  const bgHeight = 280;
-  ctx.fillStyle = 'rgba(42, 31, 21, 0.85)';
-  ctx.fillRect(15, 15, bgWidth, bgHeight);
+  // HUD位置改为右上角 - 加宽以容纳提示文字
+  const bgWidth = 480;
+  const bgHeight = 330;
+  const rightMargin = 1280 - bgWidth - 15; // 右上角定位
 
-  // 边框
+  // 渐变背景板 - 更有质感
+  const gradient = ctx.createLinearGradient(rightMargin, 15, rightMargin, 15 + bgHeight);
+  gradient.addColorStop(0, 'rgba(20, 15, 10, 0.92)');
+  gradient.addColorStop(1, 'rgba(40, 30, 20, 0.92)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(rightMargin, 15, bgWidth, bgHeight);
+
+  // 双重边框效果
+  ctx.strokeStyle = 'rgba(255, 210, 127, 0.8)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(rightMargin, 15, bgWidth, bgHeight);
+
   ctx.strokeStyle = 'rgba(255, 210, 127, 0.3)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(15, 15, bgWidth, bgHeight);
+  ctx.lineWidth = 1;
+  ctx.strokeRect(rightMargin + 6, 21, bgWidth - 12, bgHeight - 12);
 
-  let yPos = 50;
-  const leftMargin = 30;
-  const lineSpacing = 42;
+  let yPos = 58;
+  const textMargin = rightMargin + 28;
+  const lineSpacing = 48;
 
-  // 关卡名称
+  ctx.textAlign = 'left';
+
+  // 关卡名称 - 超大加粗
   if (data.levelName) {
-    ctx.font = 'bold 30px sans-serif';
+    ctx.font = 'bold 38px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     ctx.fillStyle = '#ffd27f';
-    ctx.textAlign = 'left';
-    ctx.fillText(data.levelName, leftMargin, yPos);
+    // 双重阴影增强立体感
+    ctx.shadowColor = 'rgba(0, 0, 0, 1)';
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetX = 2;
+    ctx.shadowOffsetY = 2;
+    ctx.fillText(data.levelName, textMargin, yPos);
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.shadowBlur = 0;
     yPos += lineSpacing;
   }
 
-  // 弹药
-  ctx.font = 'bold 32px sans-serif';
-  ctx.fillStyle = '#ffd27f';
+  // 弹药 - 超清晰,弹药不足时闪烁警告
+  ctx.font = 'bold 40px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+
+  // 弹药<=1时红色闪烁
+  const isLowAmmo = data.ammo <= 1;
+  const blinkTime = Date.now() % 1000;
+  const shouldBlink = isLowAmmo && blinkTime < 500;
+
+  if (shouldBlink) {
+    ctx.fillStyle = '#ff4444';
+    // 添加红色光晕
+    ctx.shadowColor = 'rgba(255, 68, 68, 0.8)';
+    ctx.shadowBlur = 12;
+  } else {
+    ctx.fillStyle = isLowAmmo ? '#ffaa44' : '#ffe4b3';
+    ctx.shadowColor = 'rgba(0, 0, 0, 1)';
+    ctx.shadowBlur = 6;
+  }
+
+  ctx.shadowOffsetX = 2;
+  ctx.shadowOffsetY = 2;
   const ammoText = `弹药: ${data.ammo}`;
-  ctx.fillText(ammoText, leftMargin, yPos);
+  ctx.fillText(ammoText, textMargin, yPos);
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.shadowBlur = 0;
   yPos += lineSpacing;
 
-  // 目标进度（更突出）
+  // 目标进度 - 最大最清晰,接近完成时金色高亮
   const progressText = `摧毁: ${data.destroyCount}/${data.targetCount}`;
-  ctx.font = 'bold 34px sans-serif';
-  ctx.fillStyle = data.destroyCount >= data.targetCount ? '#4ecdc4' : '#ffd27f';
-  ctx.fillText(progressText, leftMargin, yPos);
+  ctx.font = 'bold 42px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+
+  // 进度>=80%时金色高亮
+  const progress = data.destroyCount / data.targetCount;
+  const isNearComplete = progress >= 0.8 && progress < 1.0;
+
+  if (data.destroyCount >= data.targetCount) {
+    // 完成时青色
+    ctx.fillStyle = '#5fffd7';
+    ctx.shadowColor = 'rgba(0, 0, 0, 1)';
+    ctx.shadowBlur = 6;
+  } else if (isNearComplete) {
+    // 接近完成时金色渐变
+    const gradient = ctx.createLinearGradient(textMargin, yPos - 30, textMargin, yPos + 10);
+    gradient.addColorStop(0, '#ffd700');
+    gradient.addColorStop(0.5, '#ffed4e');
+    gradient.addColorStop(1, '#ffd700');
+    ctx.fillStyle = gradient;
+    // 金色光晕
+    ctx.shadowColor = 'rgba(255, 215, 0, 0.6)';
+    ctx.shadowBlur = 10;
+  } else {
+    ctx.fillStyle = '#ffe4b3';
+    ctx.shadowColor = 'rgba(0, 0, 0, 1)';
+    ctx.shadowBlur = 6;
+  }
+
+  ctx.shadowOffsetX = 2;
+  ctx.shadowOffsetY = 2;
+  ctx.fillText(progressText, textMargin, yPos);
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.shadowBlur = 0;
   yPos += lineSpacing;
 
-  // 分数
-  ctx.font = 'bold 28px sans-serif';
-  ctx.fillStyle = '#a67c52';
+  // 分数 - 加强对比
+  ctx.font = 'bold 34px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.fillStyle = '#d9b892';
+  ctx.shadowColor = 'rgba(0, 0, 0, 1)';
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetX = 2;
+  ctx.shadowOffsetY = 2;
   const scoreText = `分数: ${data.score}`;
-  ctx.fillText(scoreText, leftMargin, yPos);
+  ctx.fillText(scoreText, textMargin, yPos);
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.shadowBlur = 0;
   yPos += lineSpacing + 5;
 
-  // 分隔线
-  ctx.strokeStyle = 'rgba(255, 210, 127, 0.2)';
-  ctx.lineWidth = 1;
+  // 分隔线 - 更明显
+  ctx.strokeStyle = 'rgba(255, 210, 127, 0.5)';
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(leftMargin, yPos);
-  ctx.lineTo(leftMargin + 340, yPos);
+  ctx.moveTo(textMargin, yPos);
+  ctx.lineTo(rightMargin + bgWidth - 28, yPos);
   ctx.stroke();
-  yPos += 25;
+  yPos += 30;
 
-  // 规则提示
-  ctx.font = '19px sans-serif';
-  ctx.fillStyle = '#e8d4b8';
-  ctx.fillText('💡 击中箱子让它触地摧毁', leftMargin, yPos);
-  yPos += 26;
-  ctx.fillText('⚠️  深色障碍物无法摧毁', leftMargin, yPos);
+  // 力度计显示(拖拽时)
+  if (data.dragPower > 0) {
+    ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillStyle = '#ffe4b3';
+    ctx.shadowColor = 'rgba(0, 0, 0, 1)';
+    ctx.shadowBlur = 5;
+    ctx.shadowOffsetX = 1.5;
+    ctx.shadowOffsetY = 1.5;
+    ctx.fillText('力度:', textMargin, yPos);
+
+    // 力度条
+    const barWidth = 200;
+    const barHeight = 18;
+    const barX = textMargin + 65;
+    const barY = yPos - 16;
+
+    // 背景
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+    ctx.fillRect(barX, barY, barWidth, barHeight);
+
+    // 力度填充(渐变)
+    const powerGradient = ctx.createLinearGradient(barX, barY, barX + barWidth * data.dragPower, barY);
+    if (data.dragPower < 0.5) {
+      powerGradient.addColorStop(0, '#4CAF50');
+      powerGradient.addColorStop(1, '#8BC34A');
+    } else if (data.dragPower < 0.8) {
+      powerGradient.addColorStop(0, '#FFC107');
+      powerGradient.addColorStop(1, '#FF9800');
+    } else {
+      powerGradient.addColorStop(0, '#FF5722');
+      powerGradient.addColorStop(1, '#F44336');
+    }
+    ctx.fillStyle = powerGradient;
+    ctx.fillRect(barX, barY, barWidth * data.dragPower, barHeight);
+
+    // 边框
+    ctx.strokeStyle = '#ffd27f';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(barX, barY, barWidth, barHeight);
+
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.shadowBlur = 0;
+
+    yPos += 40;
+  }
 
   ctx.restore();
 }

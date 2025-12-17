@@ -1,0 +1,53 @@
+{
+  "id": 2,
+  "name": "双箱对撞",
+  "description": "推倒相邻目标",
+  "hint": "利用箱子间的碰撞连锁摧毁,摧毁3个目标过关",
+  "ammo": 4,
+  "targets": [
+    {
+      "x": 200,
+      "y": 620,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 4,
+      "restitution": 0.1
+    },
+    {
+      "x": 280,
+      "y": 620,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 4,
+      "restitution": 0.1
+    },
+    {
+      "x": 400,
+      "y": 540,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 6,
+      "restitution": 0.08
+    },
+    {
+      "x": 480,
+      "y": 540,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 6,
+      "restitution": 0.08
+    }
+  ],
+  "obstacles": [],
+  "winCondition": {
+    "destroyCount": 3
+  },
+  "specialMechanics": {
+    "tutorial": "击中一侧,利用碰撞推倒另一侧的箱子!",
+    "aimLine": true
+  }
+}

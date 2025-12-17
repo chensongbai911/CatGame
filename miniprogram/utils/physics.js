@@ -3,13 +3,16 @@
  * 实现重力、碰撞检测、反弹与摩擦
  */
 
-// 物理常量
-const GRAVITY = 900; // 重力加速度（逻辑单位/秒²）
-const FLOOR_Y = 690; // 地板高度
-const RESTITUTION = 0.6; // 弹性系数
-const FRICTION = 0.3; // 摩擦系数
-const MAX_VELOCITY = 2000; // 最大速度
-const SLEEP_THRESHOLD = 10; // 休眠速度阈值
+const constants = require('./constants');
+const SpatialHash = require('./spatial-hash');
+
+// 物理常量（从配置中获取）
+const GRAVITY = constants.GRAVITY;
+const FLOOR_Y = constants.FLOOR_Y;
+const RESTITUTION = constants.RESTITUTION;
+const FRICTION = constants.FRICTION;
+const MAX_VELOCITY = constants.MAX_VELOCITY;
+const SLEEP_THRESHOLD = constants.SLEEP_THRESHOLD;
 
 /**
  * 物理体基类
@@ -34,7 +37,10 @@ class PhysicsBody {
     if (this.sleeping) return;
 
     // 验证dt有效性
-    if (!isFinite(dt) || dt <= 0) return;
+    if (!isFinite(dt) || dt <= 0 || dt > constants.MAX_DELTA_TIME) {
+      // dt异常时跳过此帧，防止物体飞出
+      return;
+    }
 
     // 应用重力
     this.vy += GRAVITY * dt;
@@ -53,17 +59,26 @@ class PhysicsBody {
 
     // 验证位置有效性
     if (!isFinite(this.x) || !isFinite(this.y)) {
-      console.error('Invalid position detected:', this);
-      this.x = 0;
-      this.y = 0;
+      // 仅在开发环境记录
+      if (constants.IS_DEV()) {
+        console.error('Invalid position detected:', this);
+      }
+      // 重置到安全位置
+      this.x = Math.max(0, Math.min(constants.LOGICAL_WIDTH, this.x || 640));
+      this.y = Math.max(0, Math.min(constants.LOGICAL_HEIGHT, this.y || 360));
       this.vx = 0;
       this.vy = 0;
       this.sleeping = true;
       return;
     }
-  }
 
-  /**
+    // 边界检查：防止物体飞出屏幕太远
+    if (this.x < -constants.BOUNDARY_MARGIN || this.x > constants.LOGICAL_WIDTH + constants.BOUNDARY_MARGIN ||
+      this.y < -constants.BOUNDARY_MARGIN || this.y > constants.LOGICAL_HEIGHT + constants.BOUNDARY_MARGIN) {
+      // 物体飞出边界，标记为休眠
+      this.sleeping = true;
+    }
+  }  /**
    * 唤醒物体
    */
   wake () {
@@ -394,6 +409,48 @@ function createExplosion (x, y, radius, targets) {
   return affectedTargets;
 }
 
+/**
+ * 使用空间哈希优化的碰撞检测
+ * @param {Array} projectiles - 投射物数组
+ * @param {Array} targets - 目标数组
+ * @param {Array} obstacles - 障碍物数组
+ * @returns {Object} {projectileCollisions, targetCollisions}
+ */
+function detectCollisionsOptimized (projectiles, targets, obstacles) {
+  const spatialHash = new SpatialHash(constants.SPATIAL_HASH_CELL_SIZE);
+
+  // 构建空间哈希网格
+  const allBodies = [...targets, ...obstacles];
+  spatialHash.build(allBodies);
+
+  const projectileCollisions = [];
+  const targetCollisions = [];
+
+  // 对每个投射物检测碰撞
+  for (const projectile of projectiles) {
+    if (projectile.sleeping) continue;
+
+    // 获取邻近的物体（而非所有物体）
+    const nearbyBodies = spatialHash.getNearby(projectile);
+
+    for (const body of nearbyBodies) {
+      if (body.type === 'rectangle') {
+        const collision = checkCircleRectCollision(projectile, body);
+        if (collision) {
+          projectileCollisions.push({ projectile, target: body });
+
+          // 检查是否是目标
+          if (!body.isObstacle) {
+            targetCollisions.push(body);
+          }
+        }
+      }
+    }
+  }
+
+  return { projectileCollisions, targetCollisions };
+}
+
 module.exports = {
   GRAVITY,
   FLOOR_Y,
@@ -408,6 +465,8 @@ module.exports = {
   checkCircleRectCollision,
   resolveCircleRectCollision,
   checkTargetDestroyed,
-  createExplosion
+  createExplosion,
+  detectCollisionsOptimized,
+  SpatialHash // 导出供外部使用
 };
 

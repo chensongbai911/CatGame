@@ -3,7 +3,9 @@
  * 处理进度、最高分、设置的持久化
  */
 
-const STORAGE_KEY = 'userProgress';
+const constants = require('./constants');
+
+const STORAGE_KEY = constants.STORAGE_KEYS.USER_PROGRESS;
 
 /**
  * 默认进度数据结构
@@ -14,7 +16,9 @@ const DEFAULT_PROGRESS = {
   stars: {},           // levelId -> stars (1-3)
   settings: {
     sfx: true          // 音效开关
-  }
+  },
+  tutorialCompleted: false, // 是否完成过新手教程
+  failureHints: {}     // levelId -> 失败次数
 };
 
 /**
@@ -36,7 +40,16 @@ function loadProgress () {
       };
     }
   } catch (e) {
-    console.error('加载进度失败:', e);
+    // 仅在开发环境记录错误
+    if (__wxConfig && __wxConfig.envVersion === 'develop') {
+      console.error('加载进度失败:', e);
+    }
+    // 尝试清理损坏的数据
+    try {
+      wx.removeStorageSync(STORAGE_KEY);
+    } catch (clearError) {
+      // 静默失败
+    }
   }
   return { ...DEFAULT_PROGRESS };
 }
@@ -47,11 +60,41 @@ function loadProgress () {
  * @returns {boolean} 是否成功
  */
 function saveProgress (progress) {
+  // 数据验证
+  if (!progress || typeof progress !== 'object') {
+    if (__wxConfig && __wxConfig.envVersion === 'develop') {
+      console.error('Invalid progress data:', progress);
+    }
+    return false;
+  }
+
   try {
     wx.setStorageSync(STORAGE_KEY, progress);
     return true;
   } catch (e) {
-    console.error('保存进度失败:', e);
+    // 仅在开发环境记录错误
+    if (__wxConfig && __wxConfig.envVersion === 'develop') {
+      console.error('保存进度失败:', e);
+    }
+
+    // 检查是否是存储空间不足
+    if (e.errMsg && e.errMsg.includes('exceed')) {
+      wx.showModal({
+        title: '存储空间不足',
+        content: '无法保存游戏进度，请清理小程序缓存后重试',
+        showCancel: false
+      });
+    } else {
+      // 尝试异步保存作为降级方案
+      try {
+        wx.setStorage({
+          key: STORAGE_KEY,
+          data: progress
+        });
+      } catch (asyncError) {
+        // 静默失败
+      }
+    }
     return false;
   }
 }
@@ -161,6 +204,44 @@ function resetProgress () {
   saveProgress({ ...DEFAULT_PROGRESS });
 }
 
+/**
+ * 标记教程已完成
+ */
+function markTutorialCompleted () {
+  const progress = loadProgress();
+  progress.tutorialCompleted = true;
+  saveProgress(progress);
+}
+
+/**
+ * 检查是否需要显示教程
+ */
+function shouldShowTutorial () {
+  const progress = loadProgress();
+  return !progress.tutorialCompleted;
+}
+
+/**
+ * 记录关卡失败次数
+ */
+function recordFailure (levelId) {
+  const progress = loadProgress();
+  if (!progress.failureHints) {
+    progress.failureHints = {};
+  }
+  progress.failureHints[levelId] = (progress.failureHints[levelId] || 0) + 1;
+  saveProgress(progress);
+  return progress.failureHints[levelId];
+}
+
+/**
+ * 获取关卡失败次数
+ */
+function getFailureCount (levelId) {
+  const progress = loadProgress();
+  return (progress.failureHints && progress.failureHints[levelId]) || 0;
+}
+
 module.exports = {
   loadProgress,
   saveProgress,
@@ -170,5 +251,9 @@ module.exports = {
   unlockLevel,
   isLevelUnlocked,
   updateSettings,
-  resetProgress
+  resetProgress,
+  markTutorialCompleted,
+  shouldShowTutorial,
+  recordFailure,
+  getFailureCount
 };

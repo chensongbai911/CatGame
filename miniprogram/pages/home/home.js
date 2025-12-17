@@ -4,7 +4,9 @@ const levelsData = require('../../utils/levels');
 
 Page({
   data: {
-    levels: []
+    levels: [],
+    showPreview: false,
+    previewData: {}
   },
 
   onLoad () {
@@ -95,6 +97,76 @@ Page({
         }
       }
     });
+  },
+
+  /**
+   * 长按预览关卡
+   */
+  onLevelPreview (e) {
+    const levelId = e.currentTarget.dataset.id;
+    const level = levelsData.getLevel(levelId);
+
+    if (!level || !storage.isLevelUnlocked(levelId)) {
+      return;
+    }
+
+    // 震动反馈
+    wx.vibrateShort({ type: 'medium' });
+
+    // 分析关卡机制
+    const mechanics = [];
+    if (level.specialMechanics) {
+      if (level.specialMechanics.wind) {
+        mechanics.push('🌪️ 风力影响');
+      }
+      if (level.specialMechanics.movingPlatform) {
+        mechanics.push('⚙️ 移动平台');
+      }
+      if (level.specialMechanics.gravity && level.specialMechanics.gravity !== 900) {
+        mechanics.push('🌙 重力异常');
+      }
+    }
+
+    // 统计目标材质
+    const materials = {};
+    level.targets.forEach(t => {
+      const mat = t.materialType || 'wood';
+      materials[mat] = (materials[mat] || 0) + 1;
+    });
+
+    this.setData({
+      showPreview: true,
+      previewData: {
+        levelId: levelId, // 保存levelId用于跳转
+        name: level.name,
+        ammo: level.ammo,
+        targetCount: level.targets.length,
+        obstacleCount: (level.obstacles || []).length,
+        mechanics: mechanics.length > 0 ? mechanics.join(' ') : '无',
+        materials: materials
+      }
+    });
+  },
+
+  /**
+   * 关闭预览（并开始挑战）
+   */
+  closePreview () {
+    this.setData({ showPreview: false });
+  },
+
+  /**
+   * 开始挑战（从预览跳转到游戏）
+   */
+  startChallenge () {
+    const levelId = this.data.previewData.levelId;
+    this.setData({ showPreview: false });
+
+    if (levelId) {
+      wx.navigateTo({
+        url: `/pages/game/game?levelId=${levelId}`
+      });
+    }
   },
 
   /**

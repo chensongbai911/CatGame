@@ -1,0 +1,72 @@
+{
+  "id": 4,
+  "name": "铜梁桥",
+  "description": "击垮桥梁支撑点",
+  "hint": "击毁立柱让横梁崩塌,摧毁3个目标",
+  "ammo": 4,
+  "targets": [
+    {
+      "x": 300,
+      "y": 440,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 4,
+      "restitution": 0.1
+    },
+    {
+      "x": 380,
+      "y": 440,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 4,
+      "restitution": 0.1
+    },
+    {
+      "x": 320,
+      "y": 620,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 4,
+      "restitution": 0.1
+    }
+  ],
+  "obstacles": [
+    {
+      "x": 280,
+      "y": 520,
+      "w": 20,
+      "h": 180,
+      "materialType": "copper",
+      "mass": 8,
+      "restitution": 0.05
+    },
+    {
+      "x": 400,
+      "y": 520,
+      "w": 20,
+      "h": 180,
+      "materialType": "copper",
+      "mass": 8,
+      "restitution": 0.05
+    },
+    {
+      "x": 260,
+      "y": 420,
+      "w": 180,
+      "h": 20,
+      "materialType": "copper",
+      "mass": 10,
+      "restitution": 0.05
+    }
+  ],
+  "winCondition": {
+    "destroyCount": 3
+  },
+  "specialMechanics": {
+    "tutorial": "击中横梁或立柱的薄弱点,让桥梁坍塌!",
+    "aimLine": true
+  }
+}

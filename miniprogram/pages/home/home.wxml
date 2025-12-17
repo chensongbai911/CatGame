@@ -11,12 +11,16 @@
             wx:for="{{levels}}"
             wx:key="id"
             bindtap="onLevelTap"
+            bindlongpress="onLevelPreview"
             data-id="{{item.id}}">
 
         <view class="level-number">{{item.id}}</view>
         <text class="level-name">{{item.name}}</text>
 
         <text wx:if="{{item.description}}" class="level-desc">{{item.description}}</text>
+
+        <!-- 关卡预览标签 -->
+        <view wx:if="{{item.unlocked}}" class="preview-badge">长按预览</view>
 
         <view wx:if="{{item.unlocked}}" class="level-score">
           <view wx:if="{{item.stars > 0}}" class="stars-row">
@@ -37,5 +41,35 @@
     <button class="btn btn-secondary" bindtap="onLeaderboardTap">战绩</button>
     <button class="btn btn-secondary" bindtap="onAboutTap">关于</button>
     <button class="btn btn-secondary" bindtap="onResetTap">重置</button>
+  </view>
+
+  <!-- 关卡预览弹窗 -->
+  <view class="preview-modal" wx:if="{{showPreview}}">
+    <view class="preview-mask" bindtap="closePreview"></view>
+    <view class="preview-content">
+      <text class="preview-title">{{previewData.name}}</text>
+
+      <view class="preview-info">
+        <view class="info-item">
+          <text class="info-label">弹药数</text>
+          <text class="info-value">{{previewData.ammo}}</text>
+        </view>
+        <view class="info-item">
+          <text class="info-label">目标数</text>
+          <text class="info-value">{{previewData.targetCount}}</text>
+        </view>
+        <view class="info-item">
+          <text class="info-label">障碍物</text>
+          <text class="info-value">{{previewData.obstacleCount}}</text>
+        </view>
+      </view>
+
+      <view wx:if="{{previewData.mechanics}}" class="preview-mechanics">
+        <text class="mechanics-title">特殊机制:</text>
+        <text class="mechanics-text">{{previewData.mechanics}}</text>
+      </view>
+
+      <button class="btn btn-primary preview-btn" bindtap="startChallenge">开始挑战</button>
+    </view>
   </view>
 </view>

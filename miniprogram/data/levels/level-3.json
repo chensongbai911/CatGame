@@ -1,0 +1,54 @@
+{
+  "id": 3,
+  "name": "高台试射",
+  "description": "学习高弧线射击",
+  "hint": "用高抛物线越过平台,摧毁2个目标",
+  "ammo": 4,
+  "targets": [
+    {
+      "x": 200,
+      "y": 380,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 4,
+      "restitution": 0.1
+    },
+    {
+      "x": 280,
+      "y": 380,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 4,
+      "restitution": 0.1
+    },
+    {
+      "x": 220,
+      "y": 620,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 4,
+      "restitution": 0.1
+    }
+  ],
+  "obstacles": [
+    {
+      "x": 160,
+      "y": 460,
+      "w": 260,
+      "h": 30,
+      "materialType": "stone",
+      "mass": 10,
+      "restitution": 0.05
+    }
+  ],
+  "winCondition": {
+    "destroyCount": 2
+  },
+  "specialMechanics": {
+    "tutorial": "用高弧线越过平台,击中上方的目标!",
+    "aimLine": true
+  }
+}

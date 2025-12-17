@@ -74,10 +74,28 @@ class AudioManager {
    * 释放资源
    */
   destroy () {
+    // 停止并销毁所有音频实例
     Object.values(this.sounds).forEach(audio => {
-      audio.destroy();
+      if (audio) {
+        try {
+          audio.stop();
+          audio.destroy();
+        } catch (e) {
+          console.error('Failed to destroy audio:', e);
+        }
+      }
     });
     this.sounds = {};
+
+    // 清理全局音频上下文
+    if (this.innerAudioContext) {
+      try {
+        this.innerAudioContext.destroy();
+      } catch (e) {
+        console.error('Failed to destroy inner audio context:', e);
+      }
+      this.innerAudioContext = null;
+    }
   }
 }
 

@@ -5,13 +5,18 @@ const render = require('../../utils/render');
 const storage = require('../../utils/storage');
 const levelsData = require('../../utils/levels');
 const audioManager = require('../../utils/audio');
+const constants = require('../../utils/constants');
+const { BatchUpdater } = require('../../utils/batch-update');
+const { StateMachine } = require('../../utils/state-machine');
+const { eventBus, GameEvents } = require('../../utils/event-bus');
 
-const ANCHOR_X = 200; // 发射器锚点X
-const ANCHOR_Y = 540; // 发射器锚点Y
-const PROJECTILE_RADIUS = 20;
-const LAUNCH_POWER_SCALE = 1.5; // 拖拽距离到速度的缩放系数
-const SCORE_PER_DESTROY = 50;
-const SCORE_PER_AMMO = 10;
+// 从常量配置中获取
+const ANCHOR_X = constants.ANCHOR_X;
+const ANCHOR_Y = constants.ANCHOR_Y;
+const PROJECTILE_RADIUS = constants.PROJECTILE_RADIUS;
+const LAUNCH_POWER_SCALE = constants.LAUNCH_POWER_SCALE;
+const SCORE_PER_DESTROY = constants.SCORE_PER_DESTROY;
+const SCORE_PER_AMMO = constants.SCORE_PER_AMMO;
 
 Page({
   data: {
@@ -20,8 +25,21 @@ Page({
     finalScore: 0,
     isNewRecord: false,
     showTutorial: false,
-    tutorialText: ''
+    tutorialText: '',
+    dragPower: 0, // 拖拽力度 0-1
+    animatedScore: 0, // 动画分数
+    starsAnimated: [false, false, false], // 星星动画状态
+    showInteractiveTutorial: false, // 互动教程
+    tutorialStep: 0, // 教程步骤 0-3
+    showFailureHint: false, // 显示失败提示
+    failureHintText: '' // 失败提示文本
   },
+
+  // 批量更新工具
+  batchUpdater: null,
+
+  // 状态机
+  stateMachine: null,
 
   // 游戏状态
   levelId: 0,
@@ -43,8 +61,10 @@ Page({
   dragStartY: 0,
   dragCurrentX: 0,
   dragCurrentY: 0,
+  dragPower: 0, // 当前力度 0-1
+  lastVibrateTime: 0, // 上次震动时间戳
 
-  // 游戏状态
+  // 游戏状态 (已被StateMachine替代,但保留用于向后兼容)
   gameState: 'playing', // playing, settled
   animationId: null,
   lastTime: 0,
@@ -57,35 +77,160 @@ Page({
   currentGravity: physics.GRAVITY,
   explosions: [], // {x, y, startTime}
   showTutorial: false,
+  showInteractiveTutorial: false,
+  tutorialStep: 0,
+  tutorialCompleted: false,
 
   onLoad (options) {
-    this.levelId = parseInt(options.levelId) || 1;
-    this.levelData = levelsData.getLevel(this.levelId);
+    // 初始化批量更新器
+    this.batchUpdater = new BatchUpdater(this);
 
-    if (!this.levelData) {
+    // 初始化状态机
+    this.stateMachine = new StateMachine(this);
+
+    this.levelId = parseInt(options.levelId) || 1;
+
+    // 异步加载关卡数据
+    this.loadLevelData();
+  },
+
+  async loadLevelData () {
+    try {
+      // 尝试从JSON加载
+      this.levelData = await levelsData.getLevel(this.levelId);
+
+      if (!this.levelData) {
+        wx.showToast({
+          title: '关卡不存在',
+          icon: 'none'
+        });
+        setTimeout(() => wx.navigateBack(), 1500);
+        return;
+      }
+
+      wx.setNavigationBarTitle({
+        title: this.levelData.name
+      });
+
+      // 检查是否需要显示新手教程
+      if (this.levelId === 1 && storage.shouldShowTutorial()) {
+        this.showInteractiveTutorial = true;
+        this.stateMachine.transitionTo('tutorial');
+      } else {
+        this.stateMachine.transitionTo('playing');
+      }
+    } catch (error) {
+      if (constants.IS_DEV()) {
+        console.error('加载关卡失败:', error);
+      }
       wx.showToast({
-        title: '关卡不存在',
+        title: '关卡加载失败',
         icon: 'none'
       });
       setTimeout(() => wx.navigateBack(), 1500);
-      return;
     }
-
-    wx.setNavigationBarTitle({
-      title: this.levelData.name
-    });
   },
 
   onReady () {
     this.initCanvas();
+    this.setupEventListeners();
+  },
+
+  /**
+   * 设置事件监听
+   */
+  setupEventListeners () {
+    // 监听目标摧毁事件
+    eventBus.on(GameEvents.TARGET_DESTROYED, (data) => {
+      this.handleTargetDestroyed(data);
+    });
+
+    // 监听分数更新
+    eventBus.on(GameEvents.SCORE_UPDATED, (data) => {
+      if (constants.IS_DEV()) {
+        console.log('分数更新:', data.score);
+      }
+    });
+
+    // 监听游戏胜利
+    eventBus.on(GameEvents.GAME_WIN, () => {
+      audioManager.playSuccess();
+      this.stateMachine.transitionTo('settled');
+    });
+
+    // 监听游戏失败
+    eventBus.on(GameEvents.GAME_LOSE, () => {
+      audioManager.playFail();
+      this.stateMachine.transitionTo('settled');
+    });
+
+    // 监听教程完成
+    eventBus.on(GameEvents.TUTORIAL_COMPLETED, () => {
+      storage.setTutorialCompleted();
+      this.stateMachine.transitionTo('playing');
+    });
   },
 
   onUnload () {
+    // 清理Canvas动画
     if (this.animationId && this.canvas) {
       this.canvas.cancelAnimationFrame(this.animationId);
+      this.animationId = null;
+    }
+
+    // 清理游戏对象，释放内存
+    this.projectiles = [];
+    this.targets = [];
+    this.explosions = [];
+
+    // 清理Canvas引用
+    this.canvas = null;
+    this.ctx = null;
+
+    // 停止所有音效
+    if (audioManager) {
+      audioManager.stopAll();
+    }
+
+    // 清理批量更新器
+    if (this.batchUpdater) {
+      this.batchUpdater.destroy();
+      this.batchUpdater = null;
+    }
+
+    // 清理事件监听
+    eventBus.off(GameEvents.TARGET_DESTROYED);
+    eventBus.off(GameEvents.SCORE_UPDATED);
+    eventBus.off(GameEvents.GAME_WIN);
+    eventBus.off(GameEvents.GAME_LOSE);
+    eventBus.off(GameEvents.TUTORIAL_COMPLETED);
+
+    // 清理状态机
+    if (this.stateMachine) {
+      this.stateMachine = null;
     }
   },
 
+  /**
+   * 处理目标摧毁事件
+   */
+  handleTargetDestroyed (data) {
+    if (constants.IS_DEV()) {
+      console.log('目标摧毁:', data);
+    }
+
+    // 触发震动反馈
+    wx.vibrateShort({ type: 'light' });
+
+    // 更新UI显示
+    this.batchUpdater.update({
+      score: this.score,
+      destroyCount: this.destroyCount
+    });
+
+    // 检查胜利条件
+    this.checkWinCondition();
+  },
   /**
    * 初始化Canvas
    */
@@ -94,19 +239,69 @@ Page({
     query.select('#gameCanvas')
       .fields({ node: true, size: true })
       .exec((res) => {
+        // 错误处理：检查返回结果
         if (!res || !res[0]) {
-          console.error('Canvas node not found');
+          console.error('Canvas query failed: no result');
+          wx.showModal({
+            title: '初始化失败',
+            content: '游戏画布加载失败，请重启小程序',
+            showCancel: false,
+            success: () => wx.navigateBack()
+          });
           return;
         }
 
         const canvas = res[0].node;
+        if (!canvas) {
+          console.error('Canvas node not found');
+          wx.showModal({
+            title: '初始化失败',
+            content: '游戏画布节点未找到，请重启小程序',
+            showCancel: false,
+            success: () => wx.navigateBack()
+          });
+          return;
+        }
+
         const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          console.error('Canvas context creation failed');
+          wx.showModal({
+            title: '初始化失败',
+            content: '无法创建画布上下文',
+            showCancel: false,
+            success: () => wx.navigateBack()
+          });
+          return;
+        }
 
         // 获取屏幕像素比和窗口尺寸
         const deviceInfo = wx.getDeviceInfo();
         const windowInfo = wx.getWindowInfo();
+        if (!deviceInfo || !windowInfo) {
+          console.error('Failed to get device/window info');
+          wx.showModal({
+            title: '初始化失败',
+            content: '无法获取设备信息',
+            showCancel: false,
+            success: () => wx.navigateBack()
+          });
+          return;
+        }
+
         const dpr = deviceInfo.pixelRatio || 1;
         const { windowWidth, windowHeight } = windowInfo;
+
+        if (!windowWidth || !windowHeight) {
+          console.error('Invalid window size:', windowWidth, windowHeight);
+          wx.showModal({
+            title: '初始化失败',
+            content: '窗口尺寸无效',
+            showCancel: false,
+            success: () => wx.navigateBack()
+          });
+          return;
+        }
 
         // 设置Canvas物理尺寸
         canvas.width = windowWidth * dpr;
@@ -187,15 +382,22 @@ Page({
 
     // 显示教程提示
     if (mechanics.tutorial) {
-      this.setData({
+      this.batchUpdater.update({
         showTutorial: true,
         tutorialText: mechanics.tutorial
-      });
+      }, true); // 立即更新
 
       // 5秒后隐藏教程
       setTimeout(() => {
-        this.setData({ showTutorial: false });
+        this.batchUpdater.update({ showTutorial: false }, true);
       }, 5000);
+    }
+
+    // 首次游玩显示互动教程
+    if (this.showInteractiveTutorial) {
+      setTimeout(() => {
+        this.startInteractiveTutorial();
+      }, 500);
     }
 
     this.setData({ showSettlement: false });
@@ -293,8 +495,23 @@ Page({
         if (!target.isObstacle) {
           this.destroyCount++;
           this.score += SCORE_PER_DESTROY;
+
+          // 触发目标摧毁事件
+          eventBus.emit(GameEvents.TARGET_DESTROYED, {
+            target: target,
+            score: this.score,
+            destroyCount: this.destroyCount
+          });
+
           // 摧毁音效
           // audioManager.play('destroy', 0.4);
+
+          // 教程进度：完成摧毁
+          if (this.gameState === 'tutorial' && this.tutorialStep === 2) {
+            setTimeout(() => {
+              this.completeTutorial();
+            }, 1000);
+          }
         }
 
         // 炸弹触地爆炸
@@ -355,10 +572,8 @@ Page({
     // 清空画布
     ctx.clearRect(0, 0, logicalWidth, logicalHeight);
 
-    // 背景
+    // 背景和地板（静态元素）
     render.drawBackground(ctx, logicalWidth, logicalHeight);
-
-    // 地板
     render.drawFloor(ctx, physics.FLOOR_Y, logicalWidth);
 
     // 移动平台
@@ -393,13 +608,14 @@ Page({
     });
 
     // 瞄准线
-    if (this.dragging && this.gameState === 'playing') {
+    if (this.dragging && (this.gameState === 'playing' || this.gameState === 'tutorial')) {
       render.drawAimLine(
         ctx,
         ANCHOR_X,
         ANCHOR_Y,
         this.dragCurrentX,
-        this.dragCurrentY
+        this.dragCurrentY,
+        this.dragPower || 0 // 传递力度用于颜色和预测
       );
     }
 
@@ -408,16 +624,19 @@ Page({
       render.drawWindIndicator(ctx, 100, 100, this.windForce);
     }
 
-    // HUD
-    const targetCount = this.levelData.winCondition.destroyCount ||
-      this.levelData.targets.length;
-    render.drawHUD(ctx, {
-      ammo: this.ammo,
-      score: this.score,
-      destroyCount: this.destroyCount,
-      targetCount,
-      levelName: this.levelData.name
-    });
+    // HUD - 教程模式下不绘制,避免遮挡教程弹框
+    if (this.gameState !== 'tutorial') {
+      const targetCount = this.levelData.winCondition.destroyCount ||
+        this.levelData.targets.length;
+      render.drawHUD(ctx, {
+        ammo: this.ammo,
+        score: this.score,
+        destroyCount: this.destroyCount,
+        targetCount,
+        levelName: this.levelData.name,
+        dragPower: this.dragPower || 0 // 传递拖拽力度
+      });
+    }
 
     // 恢复状态
     ctx.restore();
@@ -426,6 +645,30 @@ Page({
   /**
    * 检查胜负
    */
+  /**
+   * 检查胜利条件
+   */
+  checkWinCondition () {
+    const winCondition = this.levelData.winCondition;
+    let isWin = false;
+
+    if (winCondition.destroyCount !== undefined) {
+      isWin = this.destroyCount >= winCondition.destroyCount;
+    } else if (winCondition.scoreThreshold !== undefined) {
+      isWin = this.score >= winCondition.scoreThreshold;
+    }
+
+    if (isWin) {
+      // 触发胜利事件
+      eventBus.emit(GameEvents.GAME_WIN, {
+        score: this.score,
+        destroyCount: this.destroyCount,
+        ammo: this.ammo
+      });
+      this.handleWin();
+    }
+  },
+
   checkWinLose () {
     const winCondition = this.levelData.winCondition;
     let isWin = false;
@@ -445,6 +688,11 @@ Page({
     if (this.ammo === 0) {
       const hasActiveProjectile = this.projectiles.some(p => !p.sleeping);
       if (!hasActiveProjectile) {
+        // 触发失败事件
+        eventBus.emit(GameEvents.GAME_LOSE, {
+          score: this.score,
+          destroyCount: this.destroyCount
+        });
         this.handleLose();
       }
     }
@@ -491,15 +739,25 @@ Page({
       });
     }, 300);
 
-    this.setData({
-      showSettlement: true,
-      gameWin: true,
-      finalScore,
-      stars,
-      isNewRecord,
-      isNewStars,
-      hasNextLevel
-    });
+    // 延迟显示结算界面，确保动画完成
+    setTimeout(() => {
+      this.setData({
+        showSettlement: true,
+        gameWin: true,
+        finalScore,
+        stars,
+        isNewRecord,
+        isNewStars,
+        hasNextLevel,
+        animatedScore: 0,
+        starsAnimated: [false, false, false]
+      }, () => {
+        // 触发星星动画
+        this.animateStars();
+        // 触发分数滚动动画
+        this.animateScore();
+      });
+    }, 500);
   },
 
   /**
@@ -518,6 +776,10 @@ Page({
       type: 'medium'
     });
 
+    // 记录失败次数并获取提示
+    const failureCount = storage.recordFailure(this.levelId);
+    const hint = this.getFailureHint(failureCount);
+
     // 显示失败提示
     setTimeout(() => {
       wx.showToast({
@@ -531,7 +793,9 @@ Page({
       showSettlement: true,
       gameWin: false,
       finalScore: this.score,
-      isNewRecord: false
+      isNewRecord: false,
+      showFailureHint: hint.show,
+      failureHintText: hint.text
     });
   },
 
@@ -558,12 +822,19 @@ Page({
     // 验证逻辑坐标
     if (!isFinite(logicPos.x) || !isFinite(logicPos.y)) return;
 
+    // 开始拖拽时轻微震动
+    wx.vibrateShort({ type: 'light' });
+
     this.dragging = true;
     this.dragStartX = logicPos.x;
     this.dragStartY = logicPos.y;
     this.dragCurrentX = logicPos.x;
     this.dragCurrentY = logicPos.y;
-  },  /**
+    this.dragPower = 0; // 记录力度
+    this.lastVibrateTime = 0; // 上次震动时间
+  },
+
+  /**
    * 触控移动
    */
   onTouchMove (e) {
@@ -588,7 +859,27 @@ Page({
 
     this.dragCurrentX = logicPos.x;
     this.dragCurrentY = logicPos.y;
-  },  /**
+
+    // 计算拖拽力度(0-1)
+    const dx = ANCHOR_X - logicPos.x;
+    const dy = ANCHOR_Y - logicPos.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    this.dragPower = Math.min(dist / 300, 1); // 归一化到0-1
+
+    // 力度达到80%时震动提示
+    const now = Date.now();
+    if (this.dragPower >= 0.8 && now - this.lastVibrateTime > 500) {
+      wx.vibrateShort({ type: 'medium' });
+      this.lastVibrateTime = now;
+    }
+
+    // 教程进度：完成第一次拖拽
+    if (this.gameState === 'tutorial' && this.tutorialStep === 0 && this.dragPower > 0.3) {
+      this.nextTutorialStep();
+    }
+  },
+
+  /**
    * 触控结束
    */
   onTouchEnd (e) {
@@ -598,7 +889,9 @@ Page({
 
     // 验证拖拽坐标
     if (!isFinite(this.dragCurrentX) || !isFinite(this.dragCurrentY)) {
-      console.warn('Invalid drag coordinates:', this.dragCurrentX, this.dragCurrentY);
+      if (__wxConfig && __wxConfig.envVersion === 'develop') {
+        console.warn('Invalid drag coordinates:', this.dragCurrentX, this.dragCurrentY);
+      }
       return;
     }
 
@@ -616,7 +909,9 @@ Page({
 
     // 验证速度
     if (!isFinite(vx) || !isFinite(vy)) {
-      console.warn('Invalid velocity:', vx, vy);
+      if (__wxConfig && __wxConfig.envVersion === 'develop') {
+        console.warn('Invalid velocity:', vx, vy);
+      }
       return;
     }
 
@@ -630,9 +925,18 @@ Page({
 
     this.projectiles.push(projectile);
 
+    // 发射时强力震动
+    wx.vibrateShort({ type: 'heavy' });
+
     // 播放发射音效
     // audioManager.play('shoot', 0.5);
     this.ammo--;
+    this.dragPower = 0;
+
+    // 教程进度：完成发射
+    if (this.gameState === 'tutorial' && this.tutorialStep === 1) {
+      this.nextTutorialStep();
+    }
   },
 
   /**
@@ -768,6 +1072,112 @@ Page({
    */
   onReachBottom () {
 
+  },
+
+  /**
+   * 星星弹出动画
+   */
+  animateStars () {
+    const stars = this.data.stars || 0;
+    const starsAnimated = [false, false, false];
+
+    // 依次弹出星星
+    for (let i = 0; i < stars; i++) {
+      setTimeout(() => {
+        starsAnimated[i] = true;
+        this.setData({ starsAnimated: [...starsAnimated] });
+
+        // 每颗星星弹出时震动
+        wx.vibrateShort({ type: 'light' });
+      }, i * 200 + 300);
+    }
+  },
+
+  /**
+   * 分数滚动动画
+   */
+  animateScore () {
+    const finalScore = this.data.finalScore;
+    const duration = 1000; // 1秒滚动
+    const steps = 30;
+    const increment = finalScore / steps;
+    let current = 0;
+
+    const timer = setInterval(() => {
+      current += increment;
+      if (current >= finalScore) {
+        current = finalScore;
+        clearInterval(timer);
+      }
+      this.setData({ animatedScore: Math.floor(current) });
+    }, duration / steps);
+  },
+
+  /**
+   * 开始互动教程
+   */
+  startInteractiveTutorial () {
+    this.tutorialStep = 0;
+    this.batchUpdater.update({
+      showInteractiveTutorial: true,
+      tutorialStep: 0
+    }, true);
+    this.gameState = 'tutorial';
+  },
+
+  /**
+   * 下一步教程
+   */
+  nextTutorialStep () {
+    this.tutorialStep++;
+    this.batchUpdater.update({ tutorialStep: this.tutorialStep }, true);
+
+    if (this.tutorialStep >= 3) {
+      // 教程完成
+      this.completeTutorial();
+    }
+  },
+
+  /**
+   * 完成教程
+   */
+  completeTutorial () {
+    storage.markTutorialCompleted();
+    this.tutorialCompleted = true;
+    this.batchUpdater.update({ showInteractiveTutorial: false }, true);
+    this.gameState = 'playing';
+
+    wx.showToast({
+      title: '教程完成！开始游戏',
+      icon: 'success',
+      duration: 1500
+    });
+  },
+
+  /**
+   * 跳过教程
+   */
+  skipTutorial () {
+    storage.markTutorialCompleted();
+    this.tutorialCompleted = true;
+    this.batchUpdater.update({ showInteractiveTutorial: false }, true);
+    this.gameState = 'playing';
+  },
+
+  /**
+   * 获取失败提示
+   */
+  getFailureHint (failureCount) {
+    const hints = [
+      { show: false, text: '' }, // 第1次失败不提示
+      { show: true, text: '💡 尝试调整发射角度，击中箱子的侧面更容易推倒' },
+      { show: true, text: '💡 注意力度控制，拖得越远力量越大' },
+      { show: true, text: '💡 观察目标的材质，木头最容易摧毁' },
+      { show: true, text: '💡 可以利用连锁反应，一次击倒多个目标' }
+    ];
+
+    const index = Math.min(failureCount - 1, hints.length - 1);
+    return hints[index] || hints[hints.length - 1];
   },
 
   /**

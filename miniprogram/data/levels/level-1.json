@@ -1,0 +1,44 @@
+{
+  "id": 1,
+  "name": "工坊入门",
+  "description": "学习拖拽蓄力与瞄准",
+  "hint": "本关提供瞄准线辅助,摧毁2个目标即可过关",
+  "ammo": 4,
+  "targets": [
+    {
+      "x": 200,
+      "y": 620,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 4,
+      "restitution": 0.1
+    },
+    {
+      "x": 300,
+      "y": 620,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 4,
+      "restitution": 0.1
+    },
+    {
+      "x": 250,
+      "y": 540,
+      "w": 80,
+      "h": 80,
+      "materialType": "wood",
+      "mass": 4,
+      "restitution": 0.1
+    }
+  ],
+  "obstacles": [],
+  "winCondition": {
+    "destroyCount": 2
+  },
+  "specialMechanics": {
+    "tutorial": "向下拖拽蓄力,松手发射!命中箱子让它们触地即可摧毁。",
+    "aimLine": true
+  }
+}

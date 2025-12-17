@@ -10,7 +10,10 @@ App({
 
     // 检查基础库版本（使用新API）
     const systemInfo = wx.getWindowInfo();
-    console.log('System info:', systemInfo);
+    // 开发环境日志：仅在开发工具中显示
+    if (__wxConfig && __wxConfig.envVersion === 'develop') {
+      console.log('System info:', systemInfo);
+    }
 
     // 检查Canvas 2D支持
     if (!wx.createSelectorQuery) {
