@@ -147,6 +147,31 @@
   color: #a67c52;
 }
 
+.stars-display {
+  display: flex;
+  justify-content: center;
+  gap: 12rpx;
+  margin: 16rpx 0;
+}
+
+.star {
+  font-size: 64rpx;
+  color: #555;
+  transition: all 0.3s;
+}
+
+.star.earned {
+  color: #ffd27f;
+  text-shadow: 0 0 16rpx rgba(255, 210, 127, 0.8);
+  animation: starPop 0.5s ease-out;
+}
+
+@keyframes starPop {
+  0% { transform: scale(0); opacity: 0; }
+  50% { transform: scale(1.3); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
 .settlement-score {
   display: block;
   font-size: 40rpx;

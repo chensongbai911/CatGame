@@ -764,6 +764,40 @@ function drawTutorial (ctx, width, height, tutorialText) {
   ctx.restore();
 }
 
+/**
+ * 绘制蒸汽喷射效果
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} x
+ * @param {number} y
+ * @param {number} progress - 0到1
+ */
+function drawSteam (ctx, x, y, progress) {
+  ctx.save();
+
+  const height = 60 * progress;
+  const width = 30 + 20 * progress;
+  const alpha = 1 - progress * 0.7;
+
+  // 蒸汽烟雾
+  const gradient = ctx.createLinearGradient(x, y, x, y - height);
+  gradient.addColorStop(0, `rgba(200, 200, 200, ${alpha * 0.3})`);
+  gradient.addColorStop(0.5, `rgba(220, 220, 220, ${alpha * 0.5})`);
+  gradient.addColorStop(1, `rgba(255, 255, 255, 0)`);
+
+  ctx.fillStyle = gradient;
+
+  // 绘制多个圆形烟雾
+  for (let i = 0; i < 3; i++) {
+    const offset = i * 20 * progress;
+    const radius = width / 2;
+    ctx.beginPath();
+    ctx.arc(x, y - offset, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
 module.exports = {
   drawBackground,
   drawFloor,
@@ -777,6 +811,7 @@ module.exports = {
   drawExplosion,
   drawMovingPlatform,
   drawWindIndicator,
-  drawTutorial
+  drawTutorial,
+  drawSteam
 };
 

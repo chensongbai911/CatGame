@@ -1,0 +1,148 @@
+/* pages/leaderboard/leaderboard.wxss */
+
+.leaderboard-container {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #2a1f15 0%, #1a120d 100%);
+}
+
+.header {
+  padding: 60rpx 0 40rpx;
+  text-align: center;
+}
+
+.title {
+  display: block;
+  font-size: 64rpx;
+  font-weight: bold;
+  background: linear-gradient(135deg, #ffd27f 0%, #ffb347 50%, #d4a574 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 16rpx;
+}
+
+.subtitle {
+  display: block;
+  font-size: 28rpx;
+  color: #a67c52;
+  letter-spacing: 6rpx;
+  text-transform: uppercase;
+}
+
+.ranking-list {
+  flex: 1;
+  padding: 20rpx 0;
+}
+
+.ranking-item {
+  width: 80%;
+  margin: 0 auto 24rpx;
+  background: linear-gradient(135deg, rgba(58, 42, 31, 0.9), rgba(42, 31, 21, 0.9));
+  border: 3rpx solid #ffd27f;
+  border-radius: 20rpx;
+  padding: 32rpx;
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  box-shadow: 0 6rpx 20rpx rgba(0, 0, 0, 0.4);
+  transition: all 0.3s;
+}
+
+.ranking-item:active {
+  transform: scale(0.97);
+}
+
+.rank-badge {
+  width: 68rpx;
+  height: 68rpx;
+  background: linear-gradient(135deg, #ffd27f, #d4a574);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #3b2a1a;
+  flex-shrink: 0;
+  box-shadow: 0 4rpx 12rpx rgba(255, 210, 127, 0.3);
+}
+
+.level-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.level-name {
+  font-size: 32rpx;
+  color: #ffd27f;
+  font-weight: 600;
+}
+
+.stars {
+  display: flex;
+  gap: 4rpx;
+}
+
+.stars .star {
+  font-size: 28rpx;
+  color: #555;
+}
+
+.stars .star.earned {
+  color: #ffd27f;
+  text-shadow: 0 0 8rpx rgba(255, 210, 127, 0.5);
+}
+
+.score {
+  font-size: 36rpx;
+  color: #4ecdc4;
+  font-weight: bold;
+}
+
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24rpx;
+}
+
+.empty-icon {
+  font-size: 120rpx;
+  opacity: 0.5;
+}
+
+.empty-text {
+  font-size: 36rpx;
+  color: #a67c52;
+}
+
+.empty-hint {
+  font-size: 28rpx;
+  color: #8b5a2b;
+}
+
+.footer {
+  padding: 24rpx 40rpx 40rpx;
+}
+
+.btn-primary {
+  width: 100%;
+  background: linear-gradient(135deg, #ffd27f, #d4a574);
+  color: #3b2a1a;
+  font-size: 32rpx;
+  font-weight: bold;
+  padding: 28rpx;
+  border-radius: 50rpx;
+  border: none;
+  box-shadow: 0 6rpx 20rpx rgba(255, 210, 127, 0.4);
+}
+
+.btn-primary:active {
+  transform: scale(0.98);
+}

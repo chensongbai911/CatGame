@@ -19,7 +19,12 @@
         <text wx:if="{{item.description}}" class="level-desc">{{item.description}}</text>
 
         <view wx:if="{{item.unlocked}}" class="level-score">
-          <text wx:if="{{item.highScore > 0}}">⭐ {{item.highScore}}</text>
+          <view wx:if="{{item.stars > 0}}" class="stars-row">
+            <text class="star {{item.stars >= 1 ? 'earned' : ''}}">★</text>
+            <text class="star {{item.stars >= 2 ? 'earned' : ''}}">★</text>
+            <text class="star {{item.stars >= 3 ? 'earned' : ''}}">★</text>
+          </view>
+          <text wx:if="{{item.highScore > 0}}" class="score-text">{{item.highScore}}</text>
           <text wx:else class="play-hint">▶ 开始</text>
         </view>
 
@@ -29,7 +34,8 @@
   </scroll-view>
 
   <view class="footer">
+    <button class="btn btn-secondary" bindtap="onLeaderboardTap">战绩</button>
     <button class="btn btn-secondary" bindtap="onAboutTap">关于</button>
-    <button class="btn btn-secondary" bindtap="onResetTap">重置进度</button>
+    <button class="btn btn-secondary" bindtap="onResetTap">重置</button>
   </view>
 </view>

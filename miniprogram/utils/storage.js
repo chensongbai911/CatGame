@@ -11,6 +11,7 @@ const STORAGE_KEY = 'userProgress';
 const DEFAULT_PROGRESS = {
   unlockedLevels: [1], // 默认解锁第1关
   highScores: {},      // levelId -> score
+  stars: {},           // levelId -> stars (1-3)
   settings: {
     sfx: true          // 音效开关
   }
@@ -56,22 +57,60 @@ function saveProgress (progress) {
 }
 
 /**
- * 更新最高分
+ * 更新最高分和星级
  * @param {number} levelId - 关卡ID
  * @param {number} score - 分数
- * @returns {boolean} 是否创造新纪录
+ * @param {number} stars - 星级 (1-3)
+ * @returns {object} {isNewRecord, isNewStars}
  */
-function updateHighScore (levelId, score) {
+function updateHighScore (levelId, score, stars = 0) {
   const progress = loadProgress();
   const oldScore = progress.highScores[levelId] || 0;
+  const oldStars = progress.stars[levelId] || 0;
+
   const isNewRecord = score > oldScore;
+  const isNewStars = stars > oldStars;
 
   if (isNewRecord) {
     progress.highScores[levelId] = score;
+  }
+
+  if (isNewStars) {
+    progress.stars[levelId] = stars;
+  }
+
+  if (isNewRecord || isNewStars) {
     saveProgress(progress);
   }
 
-  return isNewRecord;
+  return { isNewRecord, isNewStars };
+}
+
+/**
+ * 获取关卡进度
+ * @param {number} levelId
+ * @returns {object} {highScore, stars, unlocked}
+ */
+function getLevelProgress (levelId) {
+  const progress = loadProgress();
+  return {
+    highScore: progress.highScores[levelId] || 0,
+    stars: progress.stars[levelId] || 0,
+    unlocked: progress.unlockedLevels.includes(levelId)
+  };
+}
+
+/**
+ * 计算星级
+ * @param {number} score - 得分
+ * @param {number} targetScore - 目标分数
+ * @returns {number} 1-3星
+ */
+function calculateStars (score, targetScore) {
+  if (score < targetScore) return 0;
+  if (score >= targetScore * 1.5) return 3;
+  if (score >= targetScore * 1.2) return 2;
+  return 1;
 }
 
 /**
@@ -126,6 +165,8 @@ module.exports = {
   loadProgress,
   saveProgress,
   updateHighScore,
+  getLevelProgress,
+  calculateStars,
   unlockLevel,
   isLevelUnlocked,
   updateSettings,

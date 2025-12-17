@@ -61,13 +61,6 @@ class PhysicsBody {
       this.sleeping = true;
       return;
     }
-
-    // 检查休眠
-    if (speed < SLEEP_THRESHOLD && this.y >= FLOOR_Y - 5) {
-      this.sleeping = true;
-      this.vx = 0;
-      this.vy = 0;
-    }
   }
 
   /**
@@ -202,11 +195,11 @@ function resolveCircleFloor (circle) {
     circle.vy = -circle.vy * circle.restitution;
     circle.vx *= (1 - circle.friction);
 
-    // 小速度直接停止
-    if (Math.abs(circle.vy) < 5) {
+    // 极小速度才停止(降低阈值,避免过早停止)
+    if (Math.abs(circle.vy) < 1) {
       circle.vy = 0;
     }
-    if (Math.abs(circle.vx) < 5) {
+    if (Math.abs(circle.vx) < 1) {
       circle.vx = 0;
     }
   }
@@ -298,15 +291,19 @@ function resolveCircleRectCollision (circle, rect) {
   // 验证冲量有效性
   if (!isFinite(impulse)) return false;
 
+  // 应用冲量前保存原速度
+  const oldVx = circle.vx;
+  const oldVy = circle.vy;
+
   circle.vx += impulse * nx / circle.mass;
   circle.vy += impulse * ny / circle.mass;
   rect.vx -= impulse * nx / rect.mass;
   rect.vy -= impulse * ny / rect.mass;
 
-  // 验证速度有效性
+  // 验证速度有效性,如果无效则恢复原速度(不要清零!)
   if (!isFinite(circle.vx) || !isFinite(circle.vy)) {
-    circle.vx = 0;
-    circle.vy = 0;
+    circle.vx = oldVx;
+    circle.vy = oldVy;
   }
   if (!isFinite(rect.vx) || !isFinite(rect.vy)) {
     rect.vx = 0;

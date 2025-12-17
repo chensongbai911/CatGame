@@ -4,6 +4,7 @@ const physics = require('../../utils/physics');
 const render = require('../../utils/render');
 const storage = require('../../utils/storage');
 const levelsData = require('../../utils/levels');
+const audioManager = require('../../utils/audio');
 
 const ANCHOR_X = 200; // 发射器锚点X
 const ANCHOR_Y = 540; // 发射器锚点Y
@@ -233,12 +234,17 @@ Page({
     // 更新特殊机制
     this.updateSpecialMechanics(dt);
 
-    // 应用风力到投射物
+    // 更新投射物
     this.projectiles.forEach(p => {
-      // 自定义重力
-      p.vy += (this.currentGravity - physics.GRAVITY) * dt;
+      // 注意: 重力在 p.update(dt) 中已经应用,这里只添加差值
+      const gravityDiff = this.currentGravity - physics.GRAVITY;
+      if (gravityDiff !== 0) {
+        p.vy += gravityDiff * dt;
+      }
       // 风力影响
-      p.vx += this.windForce * 200 * dt;
+      if (this.windForce !== 0) {
+        p.vx += this.windForce * 200 * dt;
+      }
       p.update(dt);
     });
 
@@ -261,6 +267,8 @@ Page({
       this.targets.forEach(target => {
         if (!target.destroyed) {
           const hit = physics.resolveCircleRectCollision(proj, target);
+          // 碰撞音效
+          // if (hit) audioManager.play('hit', 0.3);
           // 如果击中炸弹并造成摧毁
           if (hit && target.materialType === 'bomb' && target.health <= 0) {
             this.triggerExplosion(target.x + target.width / 2, target.y + target.height / 2, target);
@@ -285,6 +293,8 @@ Page({
         if (!target.isObstacle) {
           this.destroyCount++;
           this.score += SCORE_PER_DESTROY;
+          // 摧毁音效
+          // audioManager.play('destroy', 0.4);
         }
 
         // 炸弹触地爆炸
@@ -301,13 +311,21 @@ Page({
 
     // 清除飞出屏幕或静止的投射物
     this.projectiles = this.projectiles.filter(proj => {
-      // 飞出屏幕边界
-      if (proj.x < -50 || proj.x > 1330 || proj.y < -50 || proj.y > 770) {
+      // 飞出屏幕边界 (逻辑坐标 1280x720, 留更大缓冲)
+      if (proj.x < -100 || proj.x > 1380 || proj.y > 820) {
         return false;
       }
-      // 速度接近0且在地板上（静止不动）
-      const isStatic = Math.abs(proj.vx) < 5 && Math.abs(proj.vy) < 5 && proj.y >= physics.FLOOR_Y - proj.radius;
-      return !isStatic;
+
+      // 计算速度
+      const speed = Math.sqrt(proj.vx * proj.vx + proj.vy * proj.vy);
+
+      // 只有真正静止在地板上才移除
+      const isOnFloor = proj.y + proj.radius >= physics.FLOOR_Y - 1;
+      if (isOnFloor && speed < 2) {
+        return false;
+      }
+
+      return true;
     });
 
     // 检查胜负
@@ -440,6 +458,9 @@ Page({
 
     this.gameState = 'settled';
 
+    // 播放胜利音效
+    // audioManager.play('win', 0.6);
+
     // 震动反馈
     wx.vibrateShort({
       type: 'heavy'
@@ -448,8 +469,12 @@ Page({
     // 计算最终分数（含弹药奖励）
     const finalScore = this.score + this.ammo * SCORE_PER_AMMO;
 
-    // 更新最高分
-    const isNewRecord = storage.updateHighScore(this.levelId, finalScore);
+    // 计算星级
+    const targetScore = this.levelData.targets.length * SCORE_PER_DESTROY;
+    const stars = storage.calculateStars(finalScore, targetScore);
+
+    // 更新最高分和星级
+    const { isNewRecord, isNewStars } = storage.updateHighScore(this.levelId, finalScore, stars);
 
     // 解锁下一关
     const hasNextLevel = this.levelId < levelsData.getLevelCount();
@@ -470,7 +495,9 @@ Page({
       showSettlement: true,
       gameWin: true,
       finalScore,
+      stars,
       isNewRecord,
+      isNewStars,
       hasNextLevel
     });
   },
@@ -482,6 +509,9 @@ Page({
     if (this.gameState !== 'playing') return;
 
     this.gameState = 'settled';
+
+    // 播放失败音效
+    // audioManager.play('lose', 0.5);
 
     // 震动反馈
     wx.vibrateShort({
@@ -599,6 +629,9 @@ Page({
     );
 
     this.projectiles.push(projectile);
+
+    // 播放发射音效
+    // audioManager.play('shoot', 0.5);
     this.ammo--;
   },
 
@@ -741,6 +774,27 @@ Page({
    * 用户点击右上角分享
    */
   onShareAppMessage () {
+    const levelName = this.levelData ? this.levelData.name : '关卡';
+    const score = this.score || 0;
 
+    return {
+      title: `我在《蒸汽工坊弹射》${levelName}得了${score}分，来挑战吧！`,
+      path: `/pages/game/game?levelId=${this.levelId}`,
+      imageUrl: '' // 可以后续添加分享图片
+    };
+  },
+
+  /**
+   * 用户点击右上角分享到朋友圈
+   */
+  onShareTimeline () {
+    const levelName = this.levelData ? this.levelData.name : '关卡';
+    const score = this.score || 0;
+
+    return {
+      title: `我在《蒸汽工坊弹射》${levelName}得了${score}分！`,
+      query: `levelId=${this.levelId}`,
+      imageUrl: ''
+    };
   }
 })

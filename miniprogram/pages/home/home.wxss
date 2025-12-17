@@ -144,9 +144,31 @@
 }
 
 .level-score {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  margin-top: 8rpx;
+  align-items: flex-start;
+}
+
+.stars-row {
+  display: flex;
+  gap: 4rpx;
+}
+
+.stars-row .star {
+  font-size: 32rpx;
+  color: #555;
+}
+
+.stars-row .star.earned {
+  color: #ffd27f;
+  text-shadow: 0 0 8rpx rgba(255, 210, 127, 0.6);
+}
+
+.score-text {
   font-size: 24rpx;
   color: var(--color-light);
-  margin-top: 8rpx;
 }
 
 .play-hint {

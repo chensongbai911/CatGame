@@ -18,7 +18,13 @@
 
       <view wx:if="{{gameWin}}" class="win-message">
         <text class="message-text">恭喜通关！</text>
+        <view class="stars-display">
+          <text class="star {{stars >= 1 ? 'earned' : ''}}">★</text>
+          <text class="star {{stars >= 2 ? 'earned' : ''}}">★</text>
+          <text class="star {{stars >= 3 ? 'earned' : ''}}">★</text>
+        </view>
         <text wx:if="{{isNewRecord}}" class="new-record">⭐ 刷新最高分!</text>
+        <text wx:if="{{isNewStars}}" class="new-record">✨ 星级提升!</text>
       </view>
 
       <text class="settlement-score">得分: {{finalScore}}</text>

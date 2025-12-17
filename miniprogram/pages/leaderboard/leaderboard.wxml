@@ -1,0 +1,39 @@
+<!--pages/leaderboard/leaderboard.wxml-->
+<view class="leaderboard-container">
+  <view class="header">
+    <text class="title">⭐ 我的战绩 ⭐</text>
+    <text class="subtitle">Personal Best Scores</text>
+  </view>
+
+  <scroll-view class="ranking-list" scroll-y wx:if="{{rankings.length > 0}}">
+    <view class="ranking-item"
+          wx:for="{{rankings}}"
+          wx:key="levelId"
+          bindtap="onLevelTap"
+          data-id="{{item.levelId}}">
+
+      <view class="rank-badge">{{index + 1}}</view>
+
+      <view class="level-info">
+        <text class="level-name">{{item.levelName}}</text>
+        <view class="stars" wx:if="{{item.stars > 0}}">
+          <text class="star {{item.stars >= 1 ? 'earned' : ''}}">★</text>
+          <text class="star {{item.stars >= 2 ? 'earned' : ''}}">★</text>
+          <text class="star {{item.stars >= 3 ? 'earned' : ''}}">★</text>
+        </view>
+      </view>
+
+      <text class="score">{{item.highScore}} 分</text>
+    </view>
+  </scroll-view>
+
+  <view class="empty" wx:else>
+    <text class="empty-icon">🎯</text>
+    <text class="empty-text">还没有记录</text>
+    <text class="empty-hint">快去挑战关卡吧!</text>
+  </view>
+
+  <view class="footer">
+    <button class="btn btn-primary" bindtap="onBackHome">返回首页</button>
+  </view>
+</view>
